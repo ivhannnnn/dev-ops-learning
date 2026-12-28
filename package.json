@@ -32,6 +32,8 @@
   },
   "homepage": "https://github.com/ivhannnnn/dev-ops-learning#readme",
   "dependencies": {
+    "@arcjet/inspect": "^1.17.0",
+    "@arcjet/node": "^1.17.0",
     "@neondatabase/serverless": "^1.2.2",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
