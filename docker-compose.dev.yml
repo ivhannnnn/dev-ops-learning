@@ -1,0 +1,45 @@
+# Development: app + Neon Local proxy
+# docker compose --env-file .env.development -f docker-compose.dev.yml up --build
+name: dlearning-dev
+
+services:
+  neon-local:
+    image: neondatabase/neon_local:latest
+    environment:
+      NEON_API_KEY: ${NEON_API_KEY:?Set NEON_API_KEY in .env.development}
+      NEON_PROJECT_ID: ${NEON_PROJECT_ID:?Set NEON_PROJECT_ID in .env.development}
+      # Empty = branch from the project's default branch
+      PARENT_BRANCH_ID: ${PARENT_BRANCH_ID:-}
+      # Delete the branch when the container stops
+      DELETE_BRANCH: "true"
+    ports:
+      - "127.0.0.1:5432:5432"
+    # Leave enough time to delete the branch on shutdown
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "5432", "-U", "neon", "-d", "neondb"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      target: development
+    init: true
+    env_file: .env.development
+    environment:
+      PORT: 3000
+      # Only the proxy needs these, so keep them out of the app
+      NEON_API_KEY: ""
+      NEON_PROJECT_ID: ""
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./src:/app/src:ro
+      - ./drizzle:/app/drizzle:ro
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      neon-local:
+        condition: service_healthy
